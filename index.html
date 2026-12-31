@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090B14" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#090B14" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="12颗葡萄跨年时钟" />
+  <meta name="description" content="西班牙跨年传统「Las Doce Uvas」12颗幸运葡萄许愿倒计时时钟，伴随钟声节奏每敲一次吃一颗葡萄。" />
+  <title>12 颗幸运葡萄 · 跨年倒计时时钟</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090B14'/%3E%3Cpath d='M32 10c1 5 6 7 11 5-2 6-7 8-12 7' fill='none' stroke='%23E8C574' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M32 8v9' stroke='%23E8C574' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='26' r='8' fill='%235CD678'/%3E%3Ccircle cx='40' cy='26' r='8' fill='%2343BD63'/%3E%3Ccircle cx='32' cy='38' r='8' fill='%237CE089'/%3E%3Ccircle cx='21' cy='38' r='7.5' fill='%232E9B5B'/%3E%3Ccircle cx='43' cy='38' r='7.5' fill='%232E9B5B'/%3E%3Ccircle cx='32' cy='50' r='7.5' fill='%2343BD63'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-deep: #090b14;
+      --bg-mid: #10152a;
+      --bg-glow: #1b2246;
+      --gold-100: #fff4cf;
+      --gold-200: #f7e3a8;
+      --gold-300: #e8c574;
+      --gold-400: #c89d45;
+      --gold-500: #8f6b24;
+      --grape-light: #9ef5a7;
+      --grape-mid: #5cd678;
+      --grape-deep: #25884f;
+      --ivory: #faf6ee;
+      --ivory-muted: rgba(250, 246, 238, 0.72);
+      --ivory-dim: rgba(250, 246, 238, 0.48);
+      --surface: rgba(255, 255, 255, 0.055);
+      --surface-strong: rgba(255, 255, 255, 0.1);
+      --border: rgba(232, 197, 116, 0.22);
+      --border-soft: rgba(255, 255, 255, 0.1);
+      --amber: #ffb84d;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      height: 100%;
+      background-color: var(--bg-deep);
+      color: var(--ivory);
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+      overscroll-behavior: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "SF Pro Display", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(232, 197, 116, 0.14) 0%, rgba(232, 197, 116, 0) 48%),
+        radial-gradient(circle at 50% 42%, var(--bg-glow) 0%, var(--bg-mid) 42%, var(--bg-deep) 82%);
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+      padding:
+        calc(10px + env(safe-area-inset-top, 0px))
+        calc(14px + env(safe-area-inset-right, 0px))
+        calc(14px + env(safe-area-inset-bottom, 0px))
+        calc(14px + env(safe-area-inset-left, 0px));
+    }
+
+    /* Ambient starfield canvas & fireworks canvas */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .bg-stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(1.2px 1.2px at 14% 18%, rgba(247, 227, 168, 0.55) 50%, transparent 100%),
+        radial-gradient(1px 1px at 82% 14%, rgba(255, 255, 255, 0.45) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 26% 72%, rgba(247, 227, 168, 0.3) 50%, transparent 100%),
+        radial-gradient(1px 1px at 76% 64%, rgba(255, 255, 255, 0.35) 50%, transparent 100%),
+        radial-gradient(1.2px 1.2px at 90% 84%, rgba(124, 224, 137, 0.25) 50%, transparent 100%),
+        radial-gradient(1px 1px at 9% 88%, rgba(247, 227, 168, 0.35) 50%, transparent 100%),
+        radial-gradient(1px 1px at 52% 10%, rgba(255, 255, 255, 0.3) 50%, transparent 100%);
+    }
+
+    /* Pulse vignette when eating grape */
+    .strike-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      background: radial-gradient(circle at 50% 48%, rgba(247, 227, 168, 0.26) 0%, rgba(232, 197, 116, 0.08) 42%, transparent 72%);
+      transition: opacity 420ms var(--ease-out);
+    }
+
+    .strike-flash.is-flashing {
+      opacity: 1;
+      transition: opacity 45ms linear;
+    }
+
+    .app {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 440px;
+      min-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(8px, 1.5dvh, 14px);
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      transition: transform 100ms var(--ease-out), background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out), box-shadow 180ms var(--ease-out);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--gold-200);
+      outline-offset: 2px;
+    }
+
+    /* Header */
+    .header {
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .eyebrow-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold-300);
+      font-weight: 600;
+    }
+
+    .sim-badge {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 184, 77, 0.16);
+      border: 1px solid rgba(255, 184, 77, 0.5);
+      color: #ffd38a;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .sim-badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+      animation: dotPulse 1.1s ease-in-out infinite;
+    }
+
+    .is-sim .sim-badge {
+      display: inline-flex;
+    }
+
+    .title {
+      margin: 0;
+      font-size: clamp(20px, 5.4vw, 24px);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: linear-gradient(180deg, var(--gold-100) 0%, var(--gold-300) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.2;
+    }
+
+    .status-pill {
+      margin-top: 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      line-height: 1.2;
+      color: var(--ivory);
+      font-variant-numeric: tabular-nums;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      max-width: 100%;
+      text-align: center;
+    }
+
+    .status-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--grape-mid);
+      flex-shrink: 0;
+      box-shadow: 0 0 8px rgba(92, 214, 120, 0.7);
+    }
+
+    .status-pill[data-phase="prep"] {
+      border-color: rgba(255, 184, 77, 0.6);
+      background: rgba(255, 184, 77, 0.14);
+      color: #ffe2b0;
+    }
+    .status-pill[data-phase="prep"] .dot {
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(255, 184, 77, 0.9);
+      animation: dotPulse 0.65s ease-in-out infinite;
+    }
+
+    .status-pill[data-phase="eating"] {
+      border-color: rgba(124, 224, 137, 0.65);
+      background: rgba(92, 214, 120, 0.16);
+      color: #dcffe1;
+    }
+    .status-pill[data-phase="eating"] .dot {
+      background: var(--grape-light);
+      box-shadow: 0 0 12px rgba(158, 245, 167, 1);
+      animation: dotPulse 0.45s ease-in-out infinite;
+    }
+
+    .status-pill[data-phase="done"] {
+      border-color: rgba(247, 227, 168, 0.75);
+      background: rgba(232, 197, 116, 0.18);
+      color: var(--gold-100);
+    }
+    .status-pill[data-phase="done"] .dot {
+      background: var(--gold-200);
+      box-shadow: 0 0 12px rgba(247, 227, 168, 0.95);
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+
+    /* Segmented mode selector */
+    .mode-switch {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--border-soft);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .mode-btn {
+      padding: 7px 4px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      color: var(--ivory-muted);
+      border: 1px solid transparent;
+    }
+
+    .mode-btn .m-title {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .mode-btn .m-sub {
+      font-size: 10px;
+      opacity: 0.72;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .mode-btn.is-active {
+      background: linear-gradient(180deg, rgba(232, 197, 116, 0.24) 0%, rgba(232, 197, 116, 0.1) 100%);
+      border-color: rgba(232, 197, 116, 0.5);
+      color: var(--gold-100);
+      box-shadow: inset 0 1px 0 rgba(255, 244, 207, 0.25), 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    .mode-btn.is-active .m-sub {
+      color: var(--gold-200);
+      opacity: 0.92;
+    }
+
+    /* Dial stage */
+    .dial-stage {
+      position: relative;
+      width: clamp(270px, 78vw, 344px);
+      aspect-ratio: 1 / 1;
+      max-height: min(46dvh, 344px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2px 0;
+    }
+
+    .dial-glow {
+      position: absolute;
+      inset: 8%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(232, 197, 116, 0.14) 0%, rgba(92, 214, 120, 0.05) 48%, transparent 72%);
+      pointer-events: none;
+      transition: transform 320ms var(--ease-out), opacity 320ms var(--ease-out);
+    }
+
+    .dial-stage[data-phase="eating"] .dial-glow {
+      background: radial-gradient(circle, rgba(124, 224, 137, 0.2) 0%, rgba(232, 197, 116, 0.14) 48%, transparent 74%);
+      transform: scale(1.06);
+    }
+
+    .dial-stage[data-phase="done"] .dial-glow {
+      background: radial-gradient(circle, rgba(247, 227, 168, 0.28) 0%, rgba(232, 197, 116, 0.12) 52%, transparent 76%);
+      transform: scale(1.1);
+    }
+
+    .dial-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      display: block;
+    }
+
+    .progress-ring-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.07);
+      stroke-width: 5;
+    }
+
+    .progress-ring-fg {
+      fill: none;
+      stroke: url(#goldRingGrad);
+      stroke-width: 5;
+      stroke-linecap: round;
+      transform: rotate(-90deg);
+      transform-origin: 180px 180px;
+      filter: drop-shadow(0 0 6px rgba(232, 197, 116, 0.45));
+      transition: stroke-opacity 240ms ease;
+    }
+
+    .dial-stage[data-phase="eating"] .progress-ring-fg {
+      stroke: url(#grapeRingGrad);
+      filter: drop-shadow(0 0 8px rgba(124, 224, 137, 0.65));
+    }
+
+    .dial-stage[data-phase="prep"] .progress-ring-fg {
+      stroke: url(#prepRingGrad);
+      filter: drop-shadow(0 0 8px rgba(255, 184, 77, 0.6));
+    }
+
+    /* Individual grape button nodes layered over SVG */
+    .grapes-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .grape-node {
+      position: absolute;
+      width: clamp(38px, 11.2vw, 48px);
+      height: clamp(38px, 11.2vw, 48px);
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      padding: 0;
+      transition: transform 220ms var(--ease-out), filter 220ms var(--ease-out), opacity 220ms var(--ease-out);
+    }
+
+    .grape-node:active {
+      transform: translate(-50%, -50%) scale(0.92);
+    }
+
+    .grape-node .grape-pulse {
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 2px solid var(--gold-200);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .grape-node .grape-icon {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 220ms var(--ease-out), opacity 200ms ease;
+    }
+
+    .grape-node .grape-num {
+      position: absolute;
+      font-size: clamp(12px, 3.3vw, 13.5px);
+      font-weight: 700;
+      color: #072914;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      transition: opacity 180ms ease, color 180ms ease;
+    }
+
+    .grape-node .grape-check {
+      position: absolute;
+      width: 52%;
+      height: 52%;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+      pointer-events: none;
+    }
+
+    .grape-node.is-upcoming {
+      opacity: 0.9;
+    }
+
+    .grape-node.is-active {
+      z-index: 10;
+      transform: translate(-50%, -50%) scale(1.28);
+      filter: drop-shadow(0 0 14px rgba(158, 245, 167, 0.78)) drop-shadow(0 0 22px rgba(247, 227, 168, 0.5));
+    }
+
+    .grape-node.is-active:active {
+      transform: translate(-50%, -50%) scale(1.18);
+    }
+
+    .grape-node.is-active .grape-pulse {
+      opacity: 1;
+      animation: ringPulse 0.95s var(--ease-out) infinite;
+    }
+
+    .grape-node.is-active .grape-num {
+      color: #08230f;
+      font-weight: 800;
+    }
+
+    .grape-node.is-eaten {
+      opacity: 0.96;
+      filter: drop-shadow(0 0 10px rgba(232, 197, 116, 0.55));
+    }
+
+    .grape-node.is-eaten .grape-num {
+      opacity: 0;
+    }
+
+    .grape-node.is-eaten .grape-check {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    @keyframes ringPulse {
+      0% { transform: scale(0.88); opacity: 0.95; }
+      100% { transform: scale(1.42); opacity: 0; }
+    }
+
+    /* Center readout inside dial */
+    .dial-center {
+      position: absolute;
+      inset: 22%;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px;
+      pointer-events: none;
+      gap: 3px;
+    }
+
+    .center-kicker {
+      font-size: clamp(11px, 3vw, 12px);
+      color: var(--gold-200);
+      letter-spacing: 0.08em;
+      font-weight: 600;
+      min-height: 16px;
+    }
+
+    .center-main {
+      font-size: clamp(32px, 9.6vw, 42px);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ivory);
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+
+    .center-main.is-eating {
+      font-size: clamp(30px, 8.8vw, 38px);
+      background: linear-gradient(180deg, #e8ffea 0%, var(--grape-light) 55%, var(--gold-200) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: none;
+    }
+
+    .center-main.is-prep {
+      font-size: clamp(46px, 13vw, 58px);
+      color: #ffdfa0;
+    }
+
+    .center-main.is-done {
+      font-size: clamp(26px, 7.6vw, 34px);
+      background: linear-gradient(180deg, var(--gold-100) 0%, var(--gold-300) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: none;
+    }
+
+    .center-sub {
+      font-size: clamp(12.5px, 3.5vw, 14.5px);
+      color: var(--ivory-muted);
+      font-weight: 500;
+      line-height: 1.3;
+      min-height: 19px;
+    }
+
+    .center-timer {
+      margin-top: 2px;
+      font-size: clamp(11.5px, 3.2vw, 13px);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--gold-300);
+      background: rgba(9, 11, 20, 0.55);
+      border: 1px solid rgba(232, 197, 116, 0.25);
+      border-radius: 999px;
+      padding: 2px 10px;
+      min-height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .center-timer:empty {
+      visibility: hidden;
+    }
+
+    /* Controls panel */
+    .controls {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .action-btn {
+      min-height: 46px;
+      border-radius: 14px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      border: 1px solid var(--border-soft);
+      background: var(--surface);
+      color: var(--ivory);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .action-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .action-btn.sound-on {
+      background: linear-gradient(180deg, rgba(232, 197, 116, 0.28) 0%, rgba(200, 157, 69, 0.16) 100%);
+      border-color: rgba(232, 197, 116, 0.65);
+      color: var(--gold-100);
+      box-shadow: 0 0 20px rgba(232, 197, 116, 0.16);
+    }
+
+    .action-btn.sound-off {
+      background: linear-gradient(180deg, rgba(92, 214, 120, 0.22) 0%, rgba(46, 155, 91, 0.14) 100%);
+      border-color: rgba(124, 224, 137, 0.52);
+      color: #e2ffe6;
+    }
+
+    .action-btn.rehearsal {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.04) 100%);
+      border-color: rgba(232, 197, 116, 0.34);
+      color: var(--gold-100);
+    }
+
+    .action-btn.is-exit-sim {
+      background: linear-gradient(180deg, rgba(255, 184, 77, 0.26) 0%, rgba(214, 132, 34, 0.16) 100%);
+      border-color: rgba(255, 184, 77, 0.68);
+      color: #ffe8c2;
+    }
+
+    /* Compact meta / progress footer */
+    .meta-strip {
+      width: 100%;
+      border-radius: 14px;
+      padding: 9px 12px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--ivory-muted);
+    }
+
+    .meta-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .meta-title {
+      color: var(--gold-200);
+      font-weight: 600;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meta-desc {
+      font-size: 11px;
+      color: var(--ivory-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .grape-count-badge {
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--grape-light);
+      background: rgba(92, 214, 120, 0.12);
+      border: 1px solid rgba(124, 224, 137, 0.3);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    .wish-footer {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--ivory-dim);
+      text-align: center;
+      line-height: 1.4;
+      flex-wrap: wrap;
+    }
+
+    .wish-footer .sep {
+      opacity: 0.4;
+    }
+
+    .wake-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--ivory-dim);
+    }
+
+    .wake-chip.is-on {
+      color: var(--grape-light);
+    }
+
+    .wish-tip {
+      margin-top: 2px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      width: 100%;
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--ivory-muted);
+    }
+
+    .wish-tip strong {
+      color: var(--gold-200);
+      font-weight: 600;
+    }
+
+    .wish-grid {
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .wish-chip {
+      border-radius: 8px;
+      padding: 4px 2px;
+      text-align: center;
+      font-size: 10.5px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--ivory-muted);
+      font-variant-numeric: tabular-nums;
+      transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+    }
+
+    .wish-chip.is-active {
+      background: rgba(92, 214, 120, 0.18);
+      border-color: rgba(124, 224, 137, 0.65);
+      color: #e6ffe8;
+      font-weight: 600;
+    }
+
+    .wish-chip.is-eaten {
+      background: rgba(232, 197, 116, 0.15);
+      border-color: rgba(232, 197, 116, 0.45);
+      color: var(--gold-200);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .mode-btn:not(.is-active):hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--ivory);
+      }
+      .action-btn:hover {
+        background: var(--surface-strong);
+        border-color: rgba(232, 197, 116, 0.52);
+      }
+      .action-btn.sound-on:hover {
+        background: linear-gradient(180deg, rgba(232, 197, 116, 0.36) 0%, rgba(200, 157, 69, 0.22) 100%);
+      }
+      .grape-node:not(.is-active):hover {
+        transform: translate(-50%, -50%) scale(1.1);
+      }
+    }
+
+    @media (max-height: 700px) {
+      .app { gap: 6px; }
+      .dial-stage { width: clamp(248px, 72vw, 294px); }
+      .action-btn { min-height: 42px; font-size: 13.5px; }
+      .meta-strip { padding: 7px 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-stars" aria-hidden="true"></div>
+  <div class="strike-flash" id="strike-flash" aria-hidden="true"></div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <main class="app" id="app">
+    <header class="header">
+      <div class="eyebrow-row">
+        <span class="eyebrow">Las Doce Uvas · 跨年幸运葡萄</span>
+        <span class="sim-badge" id="sim-badge">试演模式</span>
+      </div>
+      <h1 class="title" id="main-title">2027 跨年葡萄时钟</h1>
+      <div class="status-pill" id="status-pill" data-phase="waiting" role="status" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="status-text">正在校准本地时间…</span>
+      </div>
+    </header>
+
+    <div class="mode-switch" role="tablist" aria-label="吃葡萄节奏模式">
+      <button class="mode-btn is-active" type="button" role="tab" aria-selected="true" data-mode="pre36">
+        <span class="m-title">跨前 36 秒</span>
+        <span class="m-sub">3秒/颗 · 零点完</span>
+      </button>
+      <button class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="pre12">
+        <span class="m-title">跨前 12 秒</span>
+        <span class="m-sub">1秒/颗 · 零点完</span>
+      </button>
+      <button class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="sol">
+        <span class="m-title">太阳门原版</span>
+        <span class="m-sub">零点起 · 3秒/颗</span>
+      </button>
+    </div>
+
+    <section class="dial-stage" id="dial-stage" data-phase="waiting" aria-label="12颗葡萄倒计时表盘">
+      <div class="dial-glow" aria-hidden="true"></div>
+
+      <svg class="dial-svg" viewBox="0 0 360 360" aria-hidden="true">
+        <defs>
+          <linearGradient id="goldRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fff4cf" />
+            <stop offset="50%" stop-color="#e8c574" />
+            <stop offset="100%" stop-color="#b88931" />
+          </linearGradient>
+          <linearGradient id="grapeRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#b8ffc0" />
+            <stop offset="50%" stop-color="#5cd678" />
+            <stop offset="100%" stop-color="#e8c574" />
+          </linearGradient>
+          <linearGradient id="prepRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffe8b0" />
+            <stop offset="100%" stop-color="#ff9f40" />
+          </linearGradient>
+          <radialGradient id="dialInnerBg" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="rgba(30, 38, 72, 0.72)" />
+            <stop offset="100%" stop-color="rgba(9, 11, 20, 0.86)" />
+          </radialGradient>
+          <radialGradient id="grapeUpcomingGrad" cx="35%" cy="28%" r="70%">
+            <stop offset="0%" stop-color="#d2ffcf" />
+            <stop offset="32%" stop-color="#7ce089" />
+            <stop offset="76%" stop-color="#2e9b5b" />
+            <stop offset="100%" stop-color="#175933" />
+          </radialGradient>
+          <radialGradient id="grapeEatenGrad" cx="35%" cy="28%" r="72%">
+            <stop offset="0%" stop-color="#fff6d6" />
+            <stop offset="40%" stop-color="#f2cf78" />
+            <stop offset="85%" stop-color="#b88628" />
+            <stop offset="100%" stop-color="#755211" />
+          </radialGradient>
+        </defs>
+
+        <!-- Outer decorative hairline -->
+        <circle cx="180" cy="180" r="172" fill="none" stroke="rgba(232,197,116,0.18)" stroke-width="1" />
+        <circle cx="180" cy="180" r="165" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="2 6" />
+
+        <!-- Inner watch face -->
+        <circle cx="180" cy="180" r="108" fill="url(#dialInnerBg)" stroke="rgba(232,197,116,0.28)" stroke-width="1.2" />
+        <circle cx="180" cy="180" r="100" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+
+        <!-- Progress ring track & animated arc -->
+        <circle class="progress-ring-bg" cx="180" cy="180" r="115" />
+        <circle class="progress-ring-fg" id="progress-arc" cx="180" cy="180" r="115" />
+
+        <!-- Subtle 60 minute ticks generated by JS -->
+        <g id="dial-ticks"></g>
+      </svg>
+
+      <!-- 12 interactive grape buttons positioned on clock circle -->
+      <div class="grapes-layer" id="grapes-layer" aria-label="12颗葡萄进度"></div>
+
+      <!-- Center live clock / active grape prompt -->
+      <div class="dial-center" id="dial-center">
+        <div class="center-kicker" id="center-kicker">距 2027 零点</div>
+        <div class="center-main" id="center-main">--:--:--</div>
+        <div class="center-sub" id="center-sub">准备 12 颗幸运葡萄</div>
+        <div class="center-timer" id="center-timer"></div>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="控制按钮">
+      <div class="btn-row">
+        <button class="action-btn sound-off" id="sound-btn" type="button" aria-pressed="false">
+          <svg id="sound-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <span id="sound-label">开启钟声提醒</span>
+        </button>
+
+        <button class="action-btn rehearsal" id="rehearsal-btn" type="button">
+          <svg id="rehearsal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <span id="rehearsal-label">试演 12 颗葡萄</span>
+        </button>
+      </div>
+
+      <div class="meta-strip">
+        <div class="meta-left">
+          <div class="meta-title" id="meta-title">即将开始：23:59:24</div>
+          <div class="meta-desc" id="meta-desc">点任意葡萄可手动标记；开启钟声后轻触可保持常亮</div>
+        </div>
+        <div class="grape-count-badge" id="grape-count">0 / 12</div>
+      </div>
+
+      <div class="wish-footer">
+        <span class="wake-chip" id="wake-chip">● 屏幕常亮待机</span>
+        <span class="sep">·</span>
+        <span>以本机系统时间为准</span>
+        <span class="sep">·</span>
+        <span id="clock-now">--:--:--</span>
+      </div>
+    </section>
+
+    <section class="wish-tip" aria-label="12个月份心愿对照">
+      <strong>西班牙传统小贴士：</strong>每敲响一次钟声吃下一颗葡萄，并许下对应月份的心愿。点选下方或表盘上的葡萄可随时标记进度。
+      <div class="wish-grid" id="wish-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const WISHES = [
+        { month: 1, label: '顺遂' },
+        { month: 2, label: '健康' },
+        { month: 3, label: '富足' },
+        { month: 4, label: '喜乐' },
+        { month: 5, label: '爱意' },
+        { month: 6, label: '成长' },
+        { month: 7, label: '自由' },
+        { month: 8, label: '好运' },
+        { month: 9, label: '丰收' },
+        { month: 10, label: '平安' },
+        { month: 11, label: '温暖' },
+        { month: 12, label: '圆满' },
+      ];
+
+      // Offsets are milliseconds relative to target midnight (T = 0)
+      const MODES = {
+        pre36: {
+          key: 'pre36',
+          label: '跨前 36 秒',
+          intervalMs: 3000,
+          prepDurationMs: 4000,
+          prepOffsetMs: -40000, // T-40s -> T-36s
+          eatOffsetMs: -36000,  // T-36s -> T-0s
+          eatEndOffsetMs: 0,
+          cuartosOffsetsMs: [-40000, -38000],
+          summary: '每 3 秒吃 1 颗，零点前吃完许愿',
+        },
+        pre12: {
+          key: 'pre12',
+          label: '跨前 12 秒',
+          intervalMs: 1000,
+          prepDurationMs: 4000,
+          prepOffsetMs: -16000, // T-16s -> T-12s
+          eatOffsetMs: -12000,  // T-12s -> T-0s
+          eatEndOffsetMs: 0,
+          cuartosOffsetsMs: [-16000, -14000],
+          summary: '每 1 秒吃 1 颗，节奏紧凑卡零点',
+        },
+        sol: {
+          key: 'sol',
+          label: '太阳门原版',
+          intervalMs: 3000,
+          prepDurationMs: 12000,
+          prepOffsetMs: -12000, // T-12s -> T-0s (4 cuartos double chimes)
+          eatOffsetMs: 0,       // T+0s  -> T+36s
+          eatEndOffsetMs: 36000,
+          cuartosOffsetsMs: [-12000, -9000, -6000, -3000],
+          summary: '零点前 4 次双响报时，零点起每 3 秒 1 颗',
+        },
+      };
+
+      const RING_RADIUS = 115;
+      const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+      const GRAPE_RING_RADIUS_PCT = 40.3; // sits cleanly outside progress ring inside 360px SVG
+
+      // DOM elements
+      const appEl = document.getElementById('app');
+      const mainTitleEl = document.getElementById('main-title');
+      const statusPillEl = document.getElementById('status-pill');
+      const statusTextEl = document.getElementById('status-text');
+      const dialStageEl = document.getElementById('dial-stage');
+      const progressArcEl = document.getElementById('progress-arc');
+      const dialTicksEl = document.getElementById('dial-ticks');
+      const grapesLayerEl = document.getElementById('grapes-layer');
+      const wishGridEl = document.getElementById('wish-grid');
+      const centerKickerEl = document.getElementById('center-kicker');
+      const centerMainEl = document.getElementById('center-main');
+      const centerSubEl = document.getElementById('center-sub');
+      const centerTimerEl = document.getElementById('center-timer');
+      const soundBtnEl = document.getElementById('sound-btn');
+      const soundIconEl = document.getElementById('sound-icon');
+      const soundLabelEl = document.getElementById('sound-label');
+      const rehearsalBtnEl = document.getElementById('rehearsal-btn');
+      const rehearsalIconEl = document.getElementById('rehearsal-icon');
+      const rehearsalLabelEl = document.getElementById('rehearsal-label');
+      const metaTitleEl = document.getElementById('meta-title');
+      const metaDescEl = document.getElementById('meta-desc');
+      const grapeCountEl = document.getElementById('grape-count');
+      const wakeChipEl = document.getElementById('wake-chip');
+      const clockNowEl = document.getElementById('clock-now');
+      const strikeFlashEl = document.getElementById('strike-flash');
+      const fxCanvasEl = document.getElementById('fx-canvas');
+      const modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
+
+      progressArcEl.style.strokeDasharray = `${RING_CIRCUMFERENCE} ${RING_CIRCUMFERENCE}`;
+      progressArcEl.style.strokeDashoffset = `${RING_CIRCUMFERENCE}`;
+
+      // State
+      let currentModeKey = 'pre36';
+      let isRehearsal = false;
+      let simTargetMs = 0;
+      let simStartRealMs = 0;
+      let simStartVirtualMs = 0;
+      let soundEnabled = false;
+      let audioCtx = null;
+      let wakeLock = null;
+      let userInteracted = false;
+      let firedCueKeys = new Set();
+      let celebratedRunKey = '';
+      let manualOverrides = new Map(); // grapeIndex (1..12) -> boolean (eaten/uneaten)
+      let flashTimer = null;
+
+      // Build subtle dial ticks
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      for (let i = 0; i < 60; i++) {
+        const angle = (i / 60) * Math.PI * 2 - Math.PI / 2;
+        const isHour = i % 5 === 0;
+        const r1 = isHour ? 123 : 124;
+        const r2 = isHour ? 128 : 126.5;
+        const line = document.createElementNS(SVG_NS, 'line');
+        line.setAttribute('x1', (180 + Math.cos(angle) * r1).toFixed(2));
+        line.setAttribute('y1', (180 + Math.sin(angle) * r1).toFixed(2));
+        line.setAttribute('x2', (180 + Math.cos(angle) * r2).toFixed(2));
+        line.setAttribute('y2', (180 + Math.sin(angle) * r2).toFixed(2));
+        line.setAttribute('stroke', isHour ? 'rgba(247,227,168,0.55)' : 'rgba(255,255,255,0.16)');
+        line.setAttribute('stroke-width', isHour ? '1.6' : '1');
+        line.setAttribute('stroke-linecap', 'round');
+        dialTicksEl.appendChild(line);
+      }
+
+      // Build 12 interactive grapes around clock dial & wish grid chips
+      const grapeEls = [];
+      const wishChipEls = [];
+
+      function createGrapeSvg(index) {
+        return `
+          <svg class="grape-icon" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M24 9c0-3 1.5-5 3.5-5.5" fill="none" stroke="#9d7a36" stroke-width="2" stroke-linecap="round"/>
+            <path d="M25.5 7.5c3.5-1.6 6.8-.4 7.5 1.8-3 1.6-6.2.8-7.5-1.8z" fill="#6fcf7b" opacity="0.85"/>
+            <circle cx="24" cy="26" r="15.5" fill="url(#grapeUpcomingGrad)" stroke="rgba(255,255,255,0.3)" stroke-width="1.2"/>
+            <ellipse cx="18.2" cy="19.5" rx="4.4" ry="2.7" transform="rotate(-32 18.2 19.5)" fill="rgba(255,255,255,0.52)"/>
+            <circle cx="15.6" cy="24.2" r="1.3" fill="rgba(255,255,255,0.32)"/>
+          </svg>
+          <svg class="grape-check" viewBox="0 0 24 24" fill="none" stroke="#3c2604" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span class="grape-num">${index}</span>
+        `;
+      }
+
+      for (let i = 1; i <= 12; i++) {
+        // Place grape 1 at 1 o'clock, ..., grape 12 at 12 o'clock (classic Spanish clock!)
+        const angleRad = ((i % 12) / 12) * Math.PI * 2 - Math.PI / 2;
+        const leftPct = 50 + Math.cos(angleRad) * GRAPE_RING_RADIUS_PCT;
+        const topPct = 50 + Math.sin(angleRad) * GRAPE_RING_RADIUS_PCT;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'grape-node is-upcoming';
+        btn.style.left = `${leftPct.toFixed(3)}%`;
+        btn.style.top = `${topPct.toFixed(3)}%`;
+        btn.dataset.index = String(i);
+        btn.setAttribute('aria-label', `第 ${i} 颗葡萄，${WISHES[i - 1].month}月 ${WISHES[i - 1].label}`);
+        btn.innerHTML = `<span class="grape-pulse" aria-hidden="true"></span>${createGrapeSvg(i)}`;
+        btn.addEventListener('click', () => toggleManualGrape(i));
+        grapesLayerEl.appendChild(btn);
+        grapeEls.push(btn);
+
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'wish-chip';
+        chip.dataset.index = String(i);
+        chip.textContent = `${i}月·${WISHES[i - 1].label}`;
+        chip.addEventListener('click', () => toggleManualGrape(i));
+        wishGridEl.appendChild(chip);
+        wishChipEls.push(chip);
+      }
+
+      // Compute dynamic target midnight (keep Jan 1 00:00:00–00:09:59 active so Puerta del Sol finishes cleanly!)
+      function getTargetMidnight(now) {
+        const thisYearStart = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
+        if (now.getTime() >= thisYearStart.getTime() && now.getTime() - thisYearStart.getTime() < 10 * 60 * 1000) {
+          return thisYearStart;
+        }
+        return new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0, 0);
+      }
+
+      function getMode() {
+        return MODES[currentModeKey];
+      }
+
+      function getEffectiveNowMs() {
+        if (isRehearsal) {
+          return simStartVirtualMs + (Date.now() - simStartRealMs);
+        }
+        return Date.now();
+      }
+
+      function getEffectiveTargetDate() {
+        if (isRehearsal) {
+          return new Date(simTargetMs);
+        }
+        return getTargetMidnight(new Date());
+      }
+
+      function pad2(n) {
+        return String(Math.max(0, Math.floor(n))).padStart(2, '0');
+      }
+
+      function formatHMS(ms) {
+        const totalSec = Math.max(0, Math.ceil(ms / 1000));
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        if (h >= 24) {
+          const days = Math.floor(h / 24);
+          return `${days}天 ${pad2(h % 24)}:${pad2(m)}:${pad2(s)}`;
+        }
+        return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+      }
+
+      function formatClockTime(ms) {
+        const d = new Date(ms);
+        return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+      }
+
+      function setGrapeFill(el, isEaten) {
+        const circle = el.querySelector('circle');
+        if (circle) {
+          circle.setAttribute('fill', isEaten ? 'url(#grapeEatenGrad)' : 'url(#grapeUpcomingGrad)');
+        }
+      }
+
+      // Web Audio Bell Synthesizer (zero external assets)
+      function ensureAudioContext() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) {
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playBronzeBell(freq, durationSec, gainPeak, brightness = 1) {
+        if (!soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx || ctx.state === 'closed') return;
+
+        const now = ctx.currentTime;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.0001, now);
+        master.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
+        master.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
+        master.connect(ctx.destination);
+
+        // Classic bronze tower bell partials
+        const partials = [
+          { ratio: 0.5, amp: 0.28, decay: 1.0 },
+          { ratio: 1.0, amp: 0.72, decay: 0.95 },
+          { ratio: 1.19, amp: 0.34 * brightness, decay: 0.72 },
+          { ratio: 1.5, amp: 0.24 * brightness, decay: 0.6 },
+          { ratio: 2.0, amp: 0.38 * brightness, decay: 0.56 },
+          { ratio: 2.756, amp: 0.16 * brightness, decay: 0.38 },
+        ];
+
+        partials.forEach(({ ratio, amp, decay }) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq * ratio, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(amp, now + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * decay);
+          osc.connect(g);
+          g.connect(master);
+          osc.start(now);
+          osc.stop(now + durationSec * decay + 0.05);
+        });
+
+        // Subtle metallic clapper transient
+        const strike = ctx.createOscillator();
+        const sg = ctx.createGain();
+        strike.type = 'triangle';
+        strike.frequency.setValueAtTime(freq * 4.1, now);
+        strike.frequency.exponentialRampToValueAtTime(freq * 1.8, now + 0.04);
+        sg.gain.setValueAtTime(0.16 * brightness, now);
+        sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+        strike.connect(sg);
+        sg.connect(master);
+        strike.start(now);
+        strike.stop(now + 0.08);
+      }
+
+      function playCuartosDoubleChime() {
+        playBronzeBell(587.33, 1.3, 0.2, 1.05); // D5
+        setTimeout(() => playBronzeBell(493.88, 1.45, 0.18, 0.95), 240); // B4
+      }
+
+      function playGrapeBell(index) {
+        const isLast = index === 12;
+        const baseFreq = isLast ? 261.63 : 220 + (index % 2 === 0 ? 6 : 0);
+        playBronzeBell(baseFreq, isLast ? 3.2 : 2.3, isLast ? 0.36 : 0.3, isLast ? 1.2 : 1.0);
+        if (isLast) {
+          setTimeout(() => playBronzeBell(392.0, 2.5, 0.2, 1.15), 110);
+          setTimeout(() => playBronzeBell(523.25, 2.8, 0.22, 1.2), 230);
+        }
+      }
+
+      function playCelebrationChord() {
+        const notes = [261.63, 329.63, 392.0, 493.88, 523.25, 659.25];
+        notes.forEach((n, idx) => {
+          setTimeout(() => playBronzeBell(n, 2.6, 0.17, 1.1), idx * 95);
+        });
+      }
+
+      function vibrate(pattern) {
+        try {
+          if (typeof navigator.vibrate === 'function') {
+            navigator.vibrate(pattern);
+          }
+        } catch (_) {}
+      }
+
+      function triggerStrikeFlash() {
+        strikeFlashEl.classList.add('is-flashing');
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => {
+          strikeFlashEl.classList.remove('is-flashing');
+        }, 70);
+      }
+
+      // Screen Wake Lock
+      async function requestWakeLock() {
+        if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+        try {
+          if (wakeLock && !wakeLock.released) return;
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeChipEl.textContent = '● 屏幕常亮已开启';
+          wakeChipEl.classList.add('is-on');
+          wakeLock.addEventListener('release', () => {
+            wakeChipEl.textContent = '● 屏幕常亮待机';
+            wakeChipEl.classList.remove('is-on');
+          });
+        } catch (_) {
+          wakeChipEl.textContent = '● 屏幕常亮未支持';
+          wakeChipEl.classList.remove('is-on');
+        }
+      }
+
+      function handleFirstInteraction() {
+        if (!userInteracted) {
+          userInteracted = true;
+          requestWakeLock();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      document.addEventListener('pointerdown', handleFirstInteraction, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && userInteracted) {
+          requestWakeLock();
+        }
+      });
+
+      function updateSoundButtonUI() {
+        soundBtnEl.setAttribute('aria-pressed', String(soundEnabled));
+        soundBtnEl.classList.toggle('sound-on', soundEnabled);
+        soundBtnEl.classList.toggle('sound-off', !soundEnabled);
+        if (soundEnabled) {
+          soundLabelEl.textContent = '钟声已开启';
+          soundIconEl.innerHTML = `
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          `;
+        } else {
+          soundLabelEl.textContent = '开启钟声提醒';
+          soundIconEl.innerHTML = `
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          `;
+        }
+      }
+
+      soundBtnEl.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        if (soundEnabled) {
+          ensureAudioContext();
+          playBronzeBell(440, 1.4, 0.22, 1.05);
+          vibrate(40);
+          requestWakeLock();
+        }
+        updateSoundButtonUI();
+      });
+
+      // Manual grape toggle (tapping dial grape or wish chip)
+      function toggleManualGrape(index) {
+        const currentEl = grapeEls[index - 1];
+        const currentlyEaten = currentEl.classList.contains('is-eaten');
+        manualOverrides.set(index, !currentlyEaten);
+        vibrate(25);
+        renderTick();
+      }
+
+      // Mode switch
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.dataset.mode;
+          if (!next || next === currentModeKey) return;
+          currentModeKey = next;
+          modeButtons.forEach((b) => {
+            const active = b.dataset.mode === next;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-selected', String(active));
+          });
+          firedCueKeys.clear();
+          manualOverrides.clear();
+          celebratedRunKey = '';
+          if (isRehearsal) {
+            startRehearsal();
+          }
+          renderTick();
+        });
+      });
+
+      function startRehearsal() {
+        const mode = getMode();
+        const nowReal = Date.now();
+        isRehearsal = true;
+        appEl.classList.add('is-sim');
+        firedCueKeys.clear();
+        manualOverrides.clear();
+        celebratedRunKey = '';
+        // Place virtual target so current moment is 4 seconds before preparation starts
+        simTargetMs = nowReal + 120000;
+        simStartRealMs = nowReal;
+        simStartVirtualMs = simTargetMs + mode.prepOffsetMs - 4000;
+
+        rehearsalBtnEl.classList.add('is-exit-sim');
+        rehearsalLabelEl.textContent = '返回实时倒计时';
+        rehearsalIconEl.innerHTML = `
+          <polyline points="1 4 1 10 7 10"></polyline>
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+        `;
+
+        if (!soundEnabled) {
+          soundEnabled = true;
+          ensureAudioContext();
+          updateSoundButtonUI();
+        } else {
+          ensureAudioContext();
+        }
+        requestWakeLock();
+        renderTick();
+      }
+
+      function exitRehearsal() {
+        isRehearsal = false;
+        appEl.classList.remove('is-sim');
+        firedCueKeys.clear();
+        manualOverrides.clear();
+        celebratedRunKey = '';
+        rehearsalBtnEl.classList.remove('is-exit-sim');
+        rehearsalLabelEl.textContent = '试演 12 颗葡萄';
+        rehearsalIconEl.innerHTML = `<polygon points="6 4 20 12 6 20 6 4"></polygon>`;
+        renderTick();
+      }
+
+      rehearsalBtnEl.addEventListener('click', () => {
+        if (isRehearsal) {
+          exitRehearsal();
+        } else {
+          startRehearsal();
+        }
+      });
+
+      // Fireworks & golden confetti canvas engine
+      const fxCtx = fxCanvasEl.getContext('2d');
+      let particles = [];
+      let fxRunning = false;
+      let canvasW = 0;
+      let canvasH = 0;
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasW = window.innerWidth;
+        canvasH = window.innerHeight;
+        fxCanvasEl.width = Math.floor(canvasW * dpr);
+        fxCanvasEl.height = Math.floor(canvasH * dpr);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas, { passive: true });
+      resizeCanvas();
+
+      function launchFireworkBurst(x, y, count = 46, isGold = true) {
+        const palette = isGold
+          ? ['#fff4cf', '#f7e3a8', '#e8c574', '#ffd06b', '#9ef5a7']
+          : ['#9ef5a7', '#5cd678', '#f7e3a8', '#fff4cf'];
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.6 + Math.random() * 4.6;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 0.9,
+            size: 2 + Math.random() * 2.8,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            alpha: 1,
+            decay: 0.011 + Math.random() * 0.012,
+            gravity: 0.055 + Math.random() * 0.03,
+          });
+        }
+        if (!fxRunning) {
+          fxRunning = true;
+          requestAnimationFrame(stepParticles);
+        }
+      }
+
+      function launchCelebrationShow() {
+        const spots = [
+          { x: canvasW * 0.5, y: canvasH * 0.34, delay: 0, count: 68 },
+          { x: canvasW * 0.25, y: canvasH * 0.26, delay: 280, count: 44 },
+          { x: canvasW * 0.76, y: canvasH * 0.28, delay: 520, count: 44 },
+          { x: canvasW * 0.42, y: canvasH * 0.2, delay: 900, count: 52 },
+          { x: canvasW * 0.62, y: canvasH * 0.38, delay: 1300, count: 52 },
+        ];
+        spots.forEach((s) => {
+          setTimeout(() => launchFireworkBurst(s.x, s.y, s.count, true), s.delay);
+        });
+      }
+
+      function stepParticles() {
+        fxCtx.clearRect(0, 0, canvasW, canvasH);
+        const next = [];
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.vy += p.gravity;
+          p.vx *= 0.985;
+          p.vy *= 0.985;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha -= p.decay;
+          if (p.alpha > 0.02) {
+            fxCtx.globalAlpha = p.alpha;
+            fxCtx.fillStyle = p.color;
+            fxCtx.beginPath();
+            fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            fxCtx.fill();
+            next.push(p);
+          }
+        }
+        fxCtx.globalAlpha = 1;
+        particles = next;
+        if (particles.length > 0) {
+          requestAnimationFrame(stepParticles);
+        } else {
+          fxRunning = false;
+          fxCtx.clearRect(0, 0, canvasW, canvasH);
+        }
+      }
+
+      // Main render / state machine loop
+      function renderTick() {
+        const mode = getMode();
+        const nowReal = Date.now();
+        const nowMs = getEffectiveNowMs();
+        const targetDate = getEffectiveTargetDate();
+        const targetMs = targetDate.getTime();
+        const targetYear = isRehearsal ? getTargetMidnight(new Date(nowReal)).getFullYear() : targetDate.getFullYear();
+
+        mainTitleEl.textContent = `${targetYear} 跨年葡萄时钟`;
+        clockNowEl.textContent = formatClockTime(nowReal);
+
+        const prepStartMs = targetMs + mode.prepOffsetMs;
+        const eatStartMs = targetMs + mode.eatOffsetMs;
+        const eatEndMs = targetMs + mode.eatEndOffsetMs;
+        const runKey = `${isRehearsal ? 'sim' : 'live'}:${targetMs}:${mode.key}`;
+
+        let phase = 'waiting';
+        let activeGrape = 0; // 1..12
+        let autoEatenCount = 0;
+        let ringProgress = 0; // 0..1
+
+        if (nowMs < prepStartMs) {
+          phase = 'waiting';
+          const msToPrep = prepStartMs - nowMs;
+          const msToMidnight = targetMs - nowMs;
+          const msToEat = eatStartMs - nowMs;
+
+          if (isRehearsal) {
+            const secLeft = Math.max(1, Math.ceil(msToPrep / 1000));
+            centerKickerEl.textContent = `试演 · ${mode.label}`;
+            centerMainEl.textContent = `${secLeft}`;
+            centerMainEl.className = 'center-main is-prep';
+            centerSubEl.textContent = '即将进入准备提示音';
+            centerTimerEl.textContent = `${secLeft} 秒后开始`;
+            statusTextEl.textContent = `试演倒计时 · ${secLeft} 秒后准备拿葡萄`;
+            ringProgress = 1 - Math.min(1, Math.max(0, msToPrep / 4000));
+          } else {
+            centerKickerEl.textContent = `距 ${targetYear} 零点`;
+            centerMainEl.textContent = formatHMS(msToMidnight);
+            centerMainEl.className = 'center-main';
+            centerSubEl.textContent =
+              msToEat <= 60 * 60 * 1000
+                ? `${formatHMS(msToEat)} 后吃第 1 颗`
+                : '备好 12 颗幸运葡萄';
+            centerTimerEl.textContent = `${formatClockTime(eatStartMs)} 开吃`;
+            statusTextEl.textContent = `等待跨年 · ${formatClockTime(eatStartMs)} 开始吃第 1 颗`;
+            // Subtle progress arc fills during the final 60 seconds before prep
+            if (msToPrep <= 60000) {
+              ringProgress = 1 - msToPrep / 60000;
+            } else {
+              ringProgress = 0;
+            }
+          }
+
+          metaTitleEl.textContent = isRehearsal
+            ? `试演节奏：${mode.label}`
+            : `即将开始：${formatClockTime(eatStartMs)}`;
+          metaDescEl.textContent = mode.summary;
+        } else if (nowMs >= prepStartMs && nowMs < eatStartMs) {
+          phase = 'prep';
+          const msLeft = eatStartMs - nowMs;
+          const secLeft = Math.max(1, Math.ceil(msLeft / 1000));
+          const elapsed = nowMs - prepStartMs;
+          ringProgress = Math.min(1, Math.max(0, elapsed / mode.prepDurationMs));
+
+          centerKickerEl.textContent = mode.key === 'sol' ? '太阳门报时 · Cuartos' : '准备拿好葡萄';
+          centerMainEl.textContent = String(secLeft);
+          centerMainEl.className = 'center-main is-prep';
+          centerSubEl.textContent = '拿起第 1 颗，听钟声开始';
+          centerTimerEl.textContent = `${(msLeft / 1000).toFixed(1)}s`;
+          statusTextEl.textContent = `准备阶段 · ${secLeft} 秒后吃第 1 颗葡萄`;
+          metaTitleEl.textContent = `准备倒计时 ${secLeft} 秒`;
+          metaDescEl.textContent = '深呼吸，拿好第 1 颗葡萄（1月 · 顺遂）';
+
+          // Fire cuartos chimes (guarded so late tab wake doesn't spam)
+          mode.cuartosOffsetsMs.forEach((off, idx) => {
+            const cueMs = targetMs + off;
+            const cueKey = `${runKey}:cuarto:${idx}`;
+            if (!firedCueKeys.has(cueKey) && nowMs >= cueMs && nowMs - cueMs < 800) {
+              firedCueKeys.add(cueKey);
+              playCuartosDoubleChime();
+              vibrate([45, 50, 45]);
+              triggerStrikeFlash();
+            }
+          });
+        } else if (nowMs >= eatStartMs && nowMs < eatEndMs) {
+          phase = 'eating';
+          const elapsed = nowMs - eatStartMs;
+          activeGrape = Math.min(12, Math.floor(elapsed / mode.intervalMs) + 1);
+          autoEatenCount = activeGrape - 1;
+          const grapeStartMs = eatStartMs + (activeGrape - 1) * mode.intervalMs;
+          const grapeElapsed = nowMs - grapeStartMs;
+          const grapeRemainMs = Math.max(0, mode.intervalMs - grapeElapsed);
+          ringProgress = Math.min(1, Math.max(0, grapeElapsed / mode.intervalMs));
+
+          const wish = WISHES[activeGrape - 1];
+          centerKickerEl.textContent = `第 ${activeGrape} / 12 颗`;
+          centerMainEl.textContent = `吃第 ${activeGrape} 颗`;
+          centerMainEl.className = 'center-main is-eating';
+          centerSubEl.textContent = `${wish.month}月 · ${wish.label}`;
+          centerTimerEl.textContent = `${(grapeRemainMs / 1000).toFixed(1)}s`;
+          statusTextEl.textContent = `敲钟中 · 快吃第 ${activeGrape} 颗（${wish.month}月 ${wish.label}）`;
+          metaTitleEl.textContent = `正在进行：第 ${activeGrape} 颗 / 12`;
+          metaDescEl.textContent = `许下 ${wish.month}月心愿「${wish.label}」，节奏 ${(mode.intervalMs / 1000).toFixed(0)} 秒/颗`;
+
+          const cueKey = `${runKey}:grape:${activeGrape}`;
+          if (!firedCueKeys.has(cueKey) && nowMs - grapeStartMs < 800) {
+            firedCueKeys.add(cueKey);
+            playGrapeBell(activeGrape);
+            vibrate(activeGrape === 12 ? [110, 60, 140] : 85);
+            triggerStrikeFlash();
+            launchFireworkBurst(canvasW * 0.5, canvasH * 0.42, activeGrape === 12 ? 56 : 16, activeGrape === 12);
+          }
+        } else {
+          phase = 'done';
+          autoEatenCount = 12;
+          ringProgress = 1;
+
+          const stillBeforeMidnight = nowMs < targetMs;
+          centerKickerEl.textContent = isRehearsal ? '试演圆满完成' : '12 颗心愿已达成';
+          centerMainEl.textContent = isRehearsal ? '试演成功！' : `${targetYear} 新年快乐`;
+          centerMainEl.className = 'center-main is-done';
+          centerSubEl.textContent = isRehearsal
+            ? '音效与节奏已就绪，坐等零点！'
+            : stillBeforeMidnight
+              ? `距零点 ${formatHMS(targetMs - nowMs)}`
+              : '愿你新岁平安喜乐、万事顺遂';
+          centerTimerEl.textContent = isRehearsal ? '点下方返回实时' : '¡Feliz Año Nuevo!';
+          statusTextEl.textContent = isRehearsal
+            ? '试演完成 · 祝跨年吃葡萄顺顺利利'
+            : `${targetYear} 新年快乐 · 12 颗幸运葡萄已吃完`;
+          metaTitleEl.textContent = isRehearsal ? '已掌握吃葡萄节奏' : '¡Feliz Año Nuevo!';
+          metaDescEl.textContent = isRehearsal
+            ? '记得保持手机音量开启，点击返回实时跨年倒计时'
+            : '12 个月的心愿已收好，愿新年光芒万丈';
+
+          if (celebratedRunKey !== runKey) {
+            celebratedRunKey = runKey;
+            const elapsedAfterEnd = nowMs - eatEndMs;
+            if (elapsedAfterEnd < 4000) {
+              playCelebrationChord();
+              vibrate([100, 60, 100, 60, 180]);
+            }
+            launchCelebrationShow();
+          }
+        }
+
+        // Update phase attributes
+        statusPillEl.dataset.phase = phase;
+        dialStageEl.dataset.phase = phase;
+
+        // Update progress ring
+        const offset = RING_CIRCUMFERENCE * (1 - ringProgress);
+        progressArcEl.style.strokeDashoffset = offset.toFixed(2);
+
+        // Update 12 grapes & wish chips
+        let totalEaten = 0;
+        for (let i = 1; i <= 12; i++) {
+          const el = grapeEls[i - 1];
+          const chip = wishChipEls[i - 1];
+          const hasOverride = manualOverrides.has(i);
+          const isEaten = hasOverride ? manualOverrides.get(i) : i <= autoEatenCount;
+          const isActive = phase === 'eating' && i === activeGrape && !isEaten;
+
+          if (isEaten) totalEaten++;
+
+          el.classList.toggle('is-eaten', isEaten);
+          el.classList.toggle('is-active', isActive);
+          el.classList.toggle('is-upcoming', !isEaten && !isActive);
+          setGrapeFill(el, isEaten);
+
+          chip.classList.toggle('is-eaten', isEaten);
+          chip.classList.toggle('is-active', isActive);
+        }
+
+        grapeCountEl.textContent = `${totalEaten} / 12`;
+      }
+
+      // Smooth 10fps tick via setInterval + rAF for butter-smooth progress arc
+      let rafId = null;
+      function loop() {
+        renderTick();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      // Kick off immediately
+      updateSoundButtonUI();
+      renderTick();
+      rafId = requestAnimationFrame(loop);
+
+      // Backup timer when browser throttles rAF (screen dimmed / background)
+      setInterval(() => {
+        if (document.hidden) renderTick();
+      }, 200);
+    })();
+  </script>
+</body>
+</html>
